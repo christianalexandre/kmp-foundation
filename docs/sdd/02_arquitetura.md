@@ -10,6 +10,7 @@
 | `:feature:devices` | `kmpfoundation.feature` | Feature de **exemplo**: busca, ajustes e tela nativa. Apagar ao clonar. |
 | `:core:common` | `kmpfoundation.kmp.module` | `Outcome` e `AppError`. |
 | `:core:native-bridge` | `kmpfoundation.kmp.module` | Contratos da fronteira nativa: `Cancellable`, `CallHandle` e as interfaces das engines. |
+| `:core:network` | `kmpfoundation.kmp.module` | O `HttpClient` do app e o `apiCall`, que devolve `Outcome`. Ainda sem consumidor (DEBT-0016). |
 | `:core:ui:designsystem` | `kmpfoundation.kmp.compose` | `AppTheme`, `AppSpacing`, `AppScreen` e os componentes sem domínio. |
 | `:core:testing` | `kmpfoundation.kmp.module` | Fakes usados por mais de um módulo. Só entra em `commonTest`. |
 
@@ -23,6 +24,8 @@ graph TD
     f0 --> bridge
     shared --> ds[":core:ui:designsystem"]
     shared --> bridge[":core:native-bridge"]
+    shared --> network[":core:network"]
+    network --> common
     bridge --> common[":core:common"]
 ```
 
@@ -111,6 +114,15 @@ texto e ação acontece no ViewModel, nunca no composable.
 emite eventos ao longo do caminho usa um `Flow` de tipo próprio
 (`DeviceRepository.discover()`), com a falha como mais um evento — embrulhar um
 fluxo em `Outcome` obrigaria a escolher entre falhar tudo e perder o parcial.
+
+Na rede, quem traduz é o `apiCall { }`, do `core:network` ([ADR 0012](../adr/0012-rede-com-ktor.md)):
+
+| O que houve | `AppError` |
+| --- | --- |
+| Sem rede, tempo esgotado, 5xx | `Connectivity` |
+| 404 | `NotFound` |
+| 401, 403 | `Unauthorized` |
+| Outro 4xx, corpo ilegível | `Unexpected` |
 
 O mesmo `AppError` vira textos **diferentes** em telas diferentes: `NotFound` na
 busca e `NotFound` nos ajustes pedem saídas distintas ao usuário. Por isso o mapa

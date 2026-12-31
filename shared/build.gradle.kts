@@ -23,6 +23,7 @@ kotlin {
         commonMain.dependencies {
             api(projects.core.nativeBridge)
             implementation(projects.core.common)
+            implementation(projects.core.network)
             implementation(projects.core.ui.designsystem)
             implementation(projects.feature.devices)
             implementation(libs.navigation.compose)

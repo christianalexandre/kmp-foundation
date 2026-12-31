@@ -27,3 +27,4 @@ texto fica no histórico do git. O que tem dono e prazo é issue, não dívida.
 | [0013](0013-testes-de-tela-nao-rodam-na-jvm.md) | Testes de tela não rodam na JVM | O Robolectric ativar no host test do AGP 9, ou a CI passar a rodar o simulador iOS |
 | [0014](0014-gesto-de-voltar-nao-julgado-em-aparelho.md) | O gesto de voltar não foi julgado em aparelho | O primeiro uso num iPhone físico, ou um aparelho Android com API 34 ou mais |
 | [0015](0015-kotlin-fora-da-lista-do-plugin-do-koin.md) | O Kotlin 2.3.21 não está na lista do plugin do Koin | A próxima subida de Kotlin ou do plugin do Koin |
+| [0016](0016-rede-sem-consumidor.md) | A camada de rede ainda não tem consumidor | A primeira chamada de rede real no clone |

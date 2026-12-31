@@ -13,7 +13,7 @@ graph TB
     end
     shared["shared/<br/>Route, AppKoin, App<br/>framework Shared"]
     feature["feature/nome/<br/>domain, data, presentation, ui, di"]
-    core["core/<br/>common, native-bridge,<br/>ui/designsystem, testing"]
+    core["core/<br/>common, native-bridge, network,<br/>ui/designsystem, testing"]
 
     androidApp --> shared
     iosApp --> shared
@@ -129,6 +129,7 @@ Em forma de tabela, para consulta rápida:
 | Componente de tela sem modelo de domínio, cor, espaçamento | `core:ui:designsystem` |
 | Fake usado por mais de um módulo | `core:testing` |
 | Versão do SO, locale, dado de plataforma síncrono | `expect` em `core:native-bridge/` + `actual` nos dois source sets |
+| Chamada HTTP | `feature/<nome>/data/`, com o `HttpClient` injetado e `apiCall { }` do `core:network` |
 | Contrato de SDK nativo (câmera, BLE, IoT) | `core:native-bridge/` — interface + `Cancellable` |
 | Implementação desse SDK | `androidApp/` (Kotlin) e `iosApp/` (Swift) |
 | Registro de uma feature no grafo | `feature/<nome>/di/<Nome>Module.kt` + uma linha no `AppKoin` |

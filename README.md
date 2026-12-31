@@ -36,6 +36,7 @@ arquitetura por feature já configurados.
 | `:feature:devices` | Feature de exemplo, com as camadas `domain`, `data`, `presentation`, `ui` e `di`. |
 | `:core:common` | Resultado e erro tipados. |
 | `:core:native-bridge` | Contratos que as cascas implementam com SDK nativo. |
+| `:core:network` | O cliente HTTP (Ktor) e a tradução de falha de rede em erro tipado. |
 | `:core:ui:designsystem` | Tema, espaçamento, moldura de tela e componentes. |
 | `:core:testing` | Fakes compartilhados, só para `commonTest`. |
 | `:androidApp` | Casca Android: `Application`, `MainActivity`, superfícies e engines nativas em Kotlin. |
