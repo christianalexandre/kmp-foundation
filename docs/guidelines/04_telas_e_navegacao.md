@@ -21,14 +21,16 @@
 
 ## Navegação
 
-- Quem decide o destino é a `NavigationPolicy`, em função pura. Casca e tela não decidem
-  (ADR 0007).
-- Tela recebe callback simples (`onDeviceSelected`), nunca `Route`.
+- A pilha é do `NavHost`, no `App.kt` (ADR 0010). Casca não navega.
+- Tela recebe callback simples (`onDeviceSelected`), nunca `Route` nem `NavController`.
 - Rota carrega **id, nunca objeto**.
-- Destino novo mexe em `Route`, `NavigationPolicy`, `RouteTitle` e no `when` do
-  `RouteContent`, nesta ordem.
+- `if` ou `when` que escolhe entre rotas é função pura em `nav/`, com teste. Montar a rota já
+  escolhida, `navigate(Route.X(id))`, é ligação e fica no `App.kt`.
+- Moldura, título e `koinViewModel()` ficam no `<Nome>Destinations.kt` da feature.
+- O nativo é uma superfície dentro de um destino, nunca um destino.
 
 ## Como se verifica
 
-`grep -rn "collectAsState()" feature` e `grep -rnE "Color\(0x|[0-9]\.dp" feature` voltam
-vazios. A política e os títulos têm teste em `shared/src/commonTest`.
+`grep -rn "collectAsState()" feature` e `grep -rnE "Color\(0x|[0-9]\.dp" feature` voltam vazios. O
+`AppNavigationTest` percorre os destinos no simulador iOS, e o `RouteTest` confere que toda rota
+volta igual da serialização.

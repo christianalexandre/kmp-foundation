@@ -28,4 +28,14 @@ class OutcomeTest {
         assertEquals("bluetooth off", AppError.Platform("bluetooth off").reason)
         assertEquals(cause, AppError.Unexpected(cause).cause)
     }
+
+    /** Já houve relato de o Kotlin/Native errar o tipo no segundo `map`, só no iOS. */
+    @Test
+    fun chainedMapsKeepEachStepsType() {
+        val source: Outcome<List<String>> = Outcome.Success(listOf("a", "b"))
+
+        val result = source.map { it.size }.map { "$it itens" }
+
+        assertEquals(Outcome.Success("2 itens"), result)
+    }
 }

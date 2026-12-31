@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.KoinViewModel
 
 data class DeviceListUiState(
     val devices: List<Device> = emptyList(),
@@ -19,6 +20,7 @@ data class DeviceListUiState(
     val errorMessage: String? = null,
 )
 
+@KoinViewModel
 class DeviceListViewModel(
     private val repository: DeviceRepository,
 ) : ViewModel() {

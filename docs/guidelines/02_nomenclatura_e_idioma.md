@@ -12,7 +12,7 @@
 - Módulo tem nome de **assunto** (`core:native-bridge`), nunca de categoria (`core:utils`).
 - Nome de teste descreve o comportamento, em camelCase:
   `loadsOnCreationWithoutTheScreenAskingForIt`.
-- Sufixos: `<Tela>Screen`, `<Tela>ViewModel`, `<Tela>UiState`, `<Nome>Graph`, `Fake<Porta>`.
+- Sufixos: `<Tela>Screen`, `<Tela>ViewModel`, `<Tela>UiState`, `<Nome>Module`, `<Nome>Destinations`, `Fake<Porta>`.
 
 ## Como se verifica
 

@@ -20,6 +20,11 @@ kotlinxCoroutines = "1.10.2"
 kotlinxSerialization = "1.10.0"
 # ViewModel multiplataforma da JetBrains (pacote androidx.lifecycle em commonMain).
 jbLifecycle = "2.10.0"
+jbNavigation = "2.9.2"
+koin = "4.2.2"
+# Lê as anotações do Koin e confere o grafo ao compilar. A tabela dele lista o Kotlin
+# 2.3.20 e o 2.4, não o 2.3.21: funciona aqui, mas confira ao subir qualquer um dos dois.
+koinCompiler = "1.2.4"
 kover = "0.9.9"
 # Detekt 2 (groupId novo: dev.detekt). Ainda alpha, adotado de propósito: é a
 # linha construída contra Kotlin 2.3 / Gradle 9 / AGP 9 — exatamente esta stack.
@@ -35,6 +40,11 @@ lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-vie
 lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "jbLifecycle" }
 # Traz o collectAsStateWithLifecycle para commonMain (a coleta pausa em background).
 lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "jbLifecycle" }
+navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "jbNavigation" }
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
+koin-annotations = { module = "io.insert-koin:koin-annotations", version.ref = "koin" }
+koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
+compose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "composeMultiplatform" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
@@ -47,6 +57,7 @@ kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", v
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 compose-gradle-plugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "composeMultiplatform" }
 compose-compiler-gradle-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+koin-compiler-gradle-plugin = { module = "io.insert-koin.compiler.plugin:io.insert-koin.compiler.plugin.gradle.plugin", version.ref = "koinCompiler" }
 kover-gradle-plugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
 detekt-gradle-plugin = { module = "dev.detekt:detekt-gradle-plugin", version.ref = "detekt" }
 
@@ -63,4 +74,4 @@ kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 
 # Convention plugins (build-logic/), aplicados por id nos módulos: kmpfoundation.kmp.module,
-# kmpfoundation.kmp.compose, kmpfoundation.feature, kmpfoundation.quality e kmpfoundation.android.app.
+# kmpfoundation.kmp.compose, kmpfoundation.koin, kmpfoundation.feature, kmpfoundation.quality e kmpfoundation.android.app.

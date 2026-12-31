@@ -28,7 +28,7 @@ complexity:
 
 ktlint:
   # Estas duas exigem colapsar a assinatura numa linha só quando ela couber.
-  # Desligadas de propósito: com DI manual por construtor, parâmetros entram e
+  # Desligadas de propósito: com injeção por construtor, parâmetros entram e
   # saem com frequência, e a forma multi-linha com trailing comma mantém o diff
   # restrito à linha que mudou. Todo o resto do ktlint segue ativo.
   ClassSignature:

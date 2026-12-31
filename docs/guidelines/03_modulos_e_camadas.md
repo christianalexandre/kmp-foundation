@@ -25,10 +25,10 @@
 4. `ui` só consome `presentation` e o design system.
 5. **Sem camada de use case** (ADR 0005). Regra que não cabe no ViewModel nem no
    repositório é função pura em `domain/`.
-6. Cada feature se monta em `di/<Nome>Graph.kt`. ViewModel sai por factory, nunca guardado
-   no grafo (ADR 0001).
+6. Cada feature declara o próprio módulo em `di/<Nome>Module.kt` (ADR 0009). Classe entra no
+   grafo por anotação; `koin.get()` em código de produção é defeito.
 
-O `AppGraph` é criado pela casca da aplicação (`Application`, `iOSApp`), nunca por
+O `initKoin()` é chamado pela casca da aplicação (`Application`, `iOSApp`), nunca por
 Activity, composable ou `ContentView` (ADR 0003).
 
 ## Como se verifica

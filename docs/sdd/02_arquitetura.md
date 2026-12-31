@@ -4,9 +4,9 @@
 
 | Módulo | Convention plugin | Papel |
 | --- | --- | --- |
-| `:androidApp` | `kmpfoundation.android.app` | Casca Android: `Application` (dona do composition root), `HostActivity`, telas e engines nativas em Kotlin, manifesto. Sem lógica de negócio. |
-| `iosApp` | — (XcodeGen) | Casca iOS: `iOSApp` (dona do composition root), `RootCoordinator` (dono da pilha), telas e engines nativas em Swift. |
-| `:shared` | `kmpfoundation.kmp.compose` | **Agregador**: `nav/`, `di/AppGraph`, `ui/RouteContent` e o único framework iOS (`Shared`). Nenhuma tela nasce aqui. |
+| `:androidApp` | `kmpfoundation.android.app` | Casca Android: `Application` (dona do composition root), `MainActivity`, superfícies e engines nativas em Kotlin, manifesto. Sem lógica de negócio. |
+| `iosApp` | — (XcodeGen) | Casca iOS: `iOSApp` (dona do composition root), superfícies e engines nativas em Swift. |
+| `:shared` | `kmpfoundation.kmp.compose` | **Agregador**: `nav/Route`, `di/AppKoin`, `ui/App` (o `NavHost`) e o único framework iOS (`Shared`). Nenhuma tela nasce aqui. |
 | `:feature:devices` | `kmpfoundation.feature` | Feature de **exemplo**: busca, ajustes e tela nativa. Apagar ao clonar. |
 | `:core:common` | `kmpfoundation.kmp.module` | `Outcome` e `AppError`. |
 | `:core:native-bridge` | `kmpfoundation.kmp.module` | Contratos da fronteira nativa: `Cancellable`, `CallHandle` e as interfaces das engines. |
@@ -42,7 +42,7 @@ precise de API de plataforma. Implementação de engine nativa vive na **casca**
 ## Organização: um módulo por feature
 
 Dentro de cada `:feature:<nome>`, as camadas são pastas: `domain`, `data`, `presentation`,
-`ui` e `di`. `nav/` e `ui/RouteContent` ficam no `:shared` porque ligam rota a tela, e só o
+`ui` e `di`. `nav/` e `ui/App` ficam no `:shared` porque ligam rota a tela, e só o
 topo pode conhecer as features.
 
 **Regras de dependência** (verificadas pelo `make modules-check`):
@@ -54,28 +54,21 @@ topo pode conhecer as features.
    repassaria não vira classe.
 4. `ui` só consome `presentation`. Lógica em `ui/` é defeito de review.
 5. **Feature não depende de outra feature** — só de `core:*`. Composição entre
-   features acontece no `:shared` (`AppGraph` e navegação).
+   features acontece no `:shared` (`AppKoin` e `App`).
 
-## Injeção de dependência: manual, com grafo por feature
+## Injeção de dependência: Koin
 
-Sem framework — decisão registrada no **ADR 0001**, com o gatilho para
-reavaliar. O grafo é código explícito, em dois níveis:
+Decidida no [ADR 0009](../adr/0009-koin-com-plugin-de-compilador.md). A classe declara o que precisa
+no construtor, e a anotação a põe no grafo:
 
-- **`feature/<nome>/di/<Nome>Graph.kt`** — único lugar que conhece as tripas da
-  feature (repositório, ViewModel). Dependências compartilhadas entram por
-  construtor.
-- **`di/AppGraph.kt`** — o composition root, no topo. Cresce **uma linha por
-  feature**; cria as dependências compartilhadas e as repassa.
+| Peça | Onde | Papel |
+| --- | --- | --- |
+| `@Single`, `@KoinViewModel` | na própria classe | Entram no grafo sem registro à mão. `@InjectedParam` marca o que vem da rota. |
+| `<Nome>Module` | `feature/<nome>/di/` | `@Module` com `@ComponentScan` no pacote da feature. |
+| `AppKoin` | `:shared`, `di/` | Lista os módulos, **uma linha por feature**, e define o `initKoin()`. |
 
-Regras que decorrem disso:
-
-- O `AppGraph` mora **fora de `core/`**. `core/` é infraestrutura consumida pelas
-  features; um grafo lá dentro criaria ciclo
-  (`feature → core → feature`), que o Gradle recusa.
-- **ViewModel é criado por factory, nunca guardado no grafo.** O ciclo de vida
-  pertence ao `viewModel { }` da UI (ViewModelStore da plataforma). Guardar a
-  instância no grafo vazaria estado entre telas.
-- Dependências entram por **construtor**; defaults de produção, Fakes nos testes.
+O plugin de compilador confere o grafo quando o `:shared` compila. O build incremental pode pular
+essa conferência, e por isso o `AppKoinTest` resolve todos os ViewModels.
 
 ### Escopos (quem vive quanto tempo) — ADR 0003
 
@@ -83,13 +76,12 @@ O template tem **dois escopos explícitos**, e a distinção é deliberada:
 
 | Escopo | Dono | O que vive nele |
 | --- | --- | --- |
-| Aplicação | `KmpFoundationApplication` (Android) / `iOSApp` (iOS) | O `AppGraph` e tudo que ele segura: cliente HTTP, banco, cache, engines/SDKs nativos. Uma vez por processo. |
-| Tela | `viewModel { }` (ViewModelStore da plataforma) | ViewModels e o estado da tela. |
+| Aplicação | `KmpFoundationApplication` (Android) / `iOSApp` (iOS) | O grafo do Koin e todo `@Single`: cliente HTTP, banco, cache, engines/SDKs nativos. Uma vez por processo. |
+| Tela | `koinViewModel()` (a entrada da pilha do `NavHost`) | ViewModels e o estado da tela. |
 
-As dependências de plataforma são construídas pela casca, **junto do grafo** —
-não na `Activity`/`ContentView`. Construir o `AppGraph` em algo que a plataforma
-possa recriar (Activity, composable, `ContentView`) é proibido: reconstruiria
-conexões e sessões a cada rotação.
+O que só a plataforma constrói é criado pela casca e entregue no `initKoin()`, uma vez. Chamá-lo
+de algo que o sistema recria (Activity, composable, `ContentView`) é proibido: o Koin já estaria
+de pé, e o app cairia na primeira rotação.
 
 ## Camada de apresentação: ViewModel multiplataforma
 
@@ -98,9 +90,8 @@ mesmo pacote `androidx.lifecycle` em `commonMain`) com `viewModelScope`:
 
 - No Android, sobrevive à recriação da Activity; com navegação, fica escopado
   ao destino (motivo de tê-lo adotado já na POC).
-- **Divisão de papéis com o DI manual**: o grafo da feature monta o objeto
-  (factory `DevicesGraph.listViewModel()`), a UI o registra no ciclo de vida com
-  `viewModel { graph.devices.listViewModel() }` — o grafo nunca guarda ViewModel.
+- **O destino pede o ViewModel** com `koinViewModel()`, que o escopa à entrada da pilha: ele morre
+  quando o destino sai dela.
 - **A carga inicial nasce no `init` do ViewModel**, não num `LaunchedEffect` da
   tela. O ViewModel sobrevive à recriação da Activity, a composição não:
   disparar pela tela refaz a busca a cada rotação. Pelo mesmo motivo, `load()`
@@ -125,69 +116,32 @@ O mesmo `AppError` vira textos **diferentes** em telas diferentes: `NotFound` na
 busca e `NotFound` nos ajustes pedem saídas distintas ao usuário. Por isso o mapa
 de erro→texto mora no ViewModel de cada tela, e não num utilitário comum.
 
-## Navegação: o container nativo é dono da pilha
+## Navegação: o Compose é dono da pilha
 
-Decidido no **ADR 0007**, com a medição no **RFC 0001**. Sem biblioteca de
-navegação. O estado abaixo é o que existe hoje.
-
-**Não há pilha em Kotlin.** A pilha é a da plataforma — `UINavigationController`
-no iOS, pilha de Activities no Android — e cada destino Compose é uma **raiz
-Compose própria** (`ComposeUIViewController` / instância de `HostActivity`). Sem
-espelho em Kotlin, não há sincronização a manter nem laço a evitar.
-
-O motivo é o requisito que precede qualquer biblioteca: uma tela **inteiramente
-nativa** pode ser destino de topo, com telas Compose empilhadas por cima dela. A
-maioria das bibliotecas assume que todo destino é um composable, o que uma tela
-de SDK não é.
+Decidida no [ADR 0010](../adr/0010-compose-dono-da-pilha.md), com `navigation-compose`. Uma
+composição, um `NavHost`, uma `MainActivity` e um `ComposeUIViewController`.
 
 | Peça | Onde | Papel |
 | --- | --- | --- |
-| `Route` | `nav/Route.kt` | Os destinos. Carregam **id, nunca objeto de domínio**. `isNative` diz quem desenha. |
-| `NavigationPolicy` | `nav/NavigationPolicy.kt` | **Quem decide o destino.** Funções puras, testadas em `commonTest`. |
-| `titleOf` | `nav/RouteTitle.kt` | O título de cada destino, em um lugar só, lido pelas duas plataformas. |
-| `RouteCodec` | `nav/RouteCodec.kt` | Serializa a rota para o extra do `Intent` — é o que faz a navegação sobreviver à morte de processo. |
-| `RouteContent` | `ui/RouteContent.kt` | Moldura (tema, insets, cabeçalho) + despacho rota → tela. **Nenhuma tela nasce aqui.** |
-| Cascas | `androidApp/`, `iosApp/Navigation/` | Sabem **como** apresentar. Nunca **o quê**. |
+| `Route` | `:shared`, `nav/Route.kt` | Os destinos, `@Serializable`. Carregam **id, nunca objeto**. |
+| `App` | `:shared`, `ui/App.kt` | O tema e o `NavHost`: liga rota a destino. Nenhuma tela nasce aqui. |
+| `DevicesDestinations.kt` | `:feature:devices`, `ui/` | Moldura, título e ViewModel de cada destino da feature. |
+| Cascas | `androidApp/`, `iosApp/` | Hospedam o `App` e entregam a superfície nativa. Não navegam. |
 
-`nav/` não conhece feature nenhuma — só ids atravessam. Quem liga rota a tela é
-`ui/`, que é o topo.
+A raiz da pilha não tem cabeçalho; as outras têm título e voltar, desenhados pelo `AppScreen`.
 
-### Cabeçalho e títulos
+### Superfície nativa
 
-A tela inicial **não tem cabeçalho**; as demais têm título e voltar — nas duas
-plataformas, com o mesmo desenho. Quem sabe se um destino é raiz da pilha é a
-casca, que é dona dela: `RouteContent` recebe `onBack: (() -> Unit)?`, e `null`
-significa raiz.
-
-No iOS isso implica **nav bar do UIKit escondida sempre**. As duas alternativas
-foram descartadas por motivo concreto: escondê-la só na raiz faz a faixa da barra
-mostrar a tela de saída durante o push (bug corrigido em 83c34a7), e mantê-la com
-título vazio deixa chrome em branco na tela inicial. O custo assumido é que o
-voltar é desenhado por nós e o gesto de borda precisa ser reabilitado pelo
-`interactivePopGestureRecognizer.delegate` — o gesto continua sendo o do sistema.
-
-As telas **nativas** desenham o próprio cabeçalho (`View` no Android, SwiftUI no
-iOS) e leem o texto de `titleOf`. A costura aparece, e num app real apareceria
-igual: a tela é do SDK.
+A tela de detalhe mostra o padrão: o `App` recebe `devicePreview`, a casca devolve uma `View`
+(Android) ou um view controller com SwiftUI (iOS), e o Compose desenha o que está em volta.
 
 ### Estado entre telas
 
-Com uma raiz Compose por destino, **estado compartilhado não cabe na composição**
-— cada destino tem a sua, isolada. Quem guarda o que atravessa telas é o escopo
-de aplicação: o `AppGraph` e o que ele segura. `PlatformDeviceRepository` é o
-exemplo vivo — a tela de ajustes recebe só um id e alcança o dispositivo que a
-busca encontrou, mesmo depois de passar por uma tela nativa.
+A rota só leva o id. O que atravessa telas mora num `@Single`: o `PlatformDeviceRepository` guarda o
+que a busca achou, e a tela de ajustes o consulta. Depois de morte de processo a pilha volta, mas a
+memória não, e a tela de ajustes mostra "Dispositivo não encontrado".
 
-### Proibido (ADR 0007)
-
-- Casca decidir destino, ou decidir para onde ir quando uma tela nativa fecha.
-- Resultado de tela nativa voltando como payload de callback — o nativo escreve
-  no repositório compartilhado e o Compose observa.
-- Rota carregando objeto de domínio em vez de id.
-- Aplicar o padrão de engine (`Cancellable`/`CallHandle`) a abertura de tela.
-
-Em aberto e registrado: o mecanismo no Android (DEBT-0011), a biblioteca de
-navegação, e a entrada por deeplink/push (DEBT-0012).
+Em aberto: deeplink e push (DEBT-0012).
 
 ## Fronteira KMP ↔ nativo
 
@@ -247,7 +201,7 @@ serializada na main thread e término chamado no máximo uma vez. Vale para a
 (frames, áudio) não atravessam a fronteira: ficam na ilha nativa.
 
 **A engine é implementada E construída na casca da plataforma** — Kotlin em
-`androidApp/`, Swift em `iosApp/` — e injetada no `AppGraph`. O módulo
+`androidApp/`, Swift em `iosApp/` — e entregue no `initKoin()`. O módulo
 compartilhado declara o contrato e nunca vê a implementação. Três razões:
 
 1. **Simetria.** No iOS não há escolha (Swift só existe no projeto Xcode); pôr o
@@ -287,14 +241,14 @@ Compose em `commonMain`.
 1. `feature/<nome>/build.gradle.kts` com `plugins { id("kmpfoundation.feature") }` — targets, Compose,
    gates, `core:common` e design system vêm juntos, e o namespace sai do caminho do módulo.
 2. `include(":feature:<nome>")` no `settings.gradle.kts` e a dependência no `:shared`.
-3. `<Nome>Graph` em `di/` e uma linha no `AppGraph`.
-4. `Route`, `NavigationPolicy`, `RouteTitle` e o ramo no `when` do `RouteContent`.
+3. `<Nome>Module` em `di/`, uma linha no `AppKoin` e os ViewModels no `AppKoinTest`.
+4. A `Route`, o `<Nome>Destinations.kt` da feature e um `composable<Route.X>` no `App.kt`.
 
 ## Quality gates (contrato)
 
 | Gate | Ferramenta | Regra | Onde |
 | --- | --- | --- | --- |
-| Cobertura | Kover | ≥ 80% de linha **por módulo**; `*.ui.*` e entry points fora da medição | `QualityConventionPlugin` |
+| Cobertura | Kover | ≥ 80% de linha **por módulo**; só função `@Composable` e tokens fora da medição (ADR 0011) | `QualityConventionPlugin` |
 | Estática/formato (Kotlin) | Detekt (+ktlint) | zero issues (`failOnSeverity = Info`) | `Quality.kt` + `detekt.yml` raiz |
 | Estática/formato (Swift) | SwiftLint | zero issues (`--strict`) | `.swiftlint.yml` raiz |
 | Documentação | `scripts/check_docs.py` | nomes, índices, gatilhos e links | `make docs-check` |

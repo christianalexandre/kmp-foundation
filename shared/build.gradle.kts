@@ -1,7 +1,8 @@
 plugins {
     id("kmpfoundation.kmp.compose")
+    id("kmpfoundation.koin")
     id("kmpfoundation.quality")
-    // A rota atravessa o extra do Intent como texto (ADR 0007).
+    // O NavHost serializa a rota para guardar a pilha (ADR 0010).
     alias(libs.plugins.kotlinSerialization)
 }
 
@@ -24,12 +25,18 @@ kotlin {
             implementation(projects.core.common)
             implementation(projects.core.ui.designsystem)
             implementation(projects.feature.devices)
-            implementation(libs.lifecycle.viewmodel)
-            implementation(libs.lifecycle.viewmodel.compose)
-            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.navigation.compose)
         }
         commonTest.dependencies {
             implementation(projects.core.testing)
+            implementation(libs.compose.ui.test)
+            implementation(libs.kotlinx.serialization.json)
         }
     }
+}
+
+// O `ui-test` do Compose exige Robolectric na JVM, e ele não ativa no host test do AGP 9.
+// A navegação é verificada no simulador iOS, que roda este mesmo teste (DEBT-0013).
+tasks.withType<Test>().configureEach {
+    exclude("**/ui/AppNavigationTest*")
 }

@@ -1,7 +1,7 @@
 ---
 id: ADR-0007
 title: O container nativo é dono da pilha, com uma raiz Compose por destino
-status: Approved
+status: Deprecated
 author: Chirstian Alexandre
 date: 2026-08-13
 jira_ticket: APP-XXXX

@@ -12,9 +12,9 @@ arquitetura por feature já configurados.
 | Documentação | [`docs/`](docs/README.md) com SDD, guidelines, ADR, RFC e dívidas com gatilho, conferida pelo `make docs-check`. [`AGENTS.md`](AGENTS.md) é a entrada dos assistentes de código |
 | Quality gates | Kover (cobertura ≥ 80%) + Detekt/ktlint (código **e** convention plugins) em `./gradlew check`; SwiftLint no código Swift |
 | Build | AGP 9 + Gradle 9.5, Version Catalog (`gradle/libs.versions.toml`) e convention plugins em `build-logic/` |
-| Arquitetura | Um módulo por feature (`:feature:<nome>`) e por assunto de core (`:core:*`), agregados no `:shared` (ADR 0008). MVVM sem use case, DI manual e ViewModel multiplataforma |
-| Navegação | Sem biblioteca: o container nativo é dono da pilha, uma raiz Compose por destino (ADR 0007). Rotas e política em `nav/`, testadas em `commonTest` |
-| Exemplos | `:feature:devices` cobre os três casos, sem repetição: navegação Compose → Compose, Compose → tela 100% nativa → Compose por cima dela, e chamada assíncrona à casca nativa com cancelamento real. Testes com Fakes |
+| Arquitetura | Um módulo por feature (`:feature:<nome>`) e por assunto de core (`:core:*`), agregados no `:shared` (ADR 0008). MVVM sem use case, Koin com plugin de compilador (ADR 0009) e ViewModel multiplataforma |
+| Navegação | `navigation-compose`, com rotas `@Serializable` e uma composição só; o nativo entra como superfície dentro de um destino (ADR 0010) |
+| Exemplos | `:feature:devices` cobre navegação entre telas Compose, superfície nativa dentro de um destino e chamada assíncrona à casca com cancelamento real. Testes com Fakes |
 
 ## Pré-requisitos
 
@@ -38,8 +38,8 @@ arquitetura por feature já configurados.
 | `:core:native-bridge` | Contratos que as cascas implementam com SDK nativo. |
 | `:core:ui:designsystem` | Tema, espaçamento, moldura de tela e componentes. |
 | `:core:testing` | Fakes compartilhados, só para `commonTest`. |
-| `:androidApp` | Casca Android: `Application`, `HostActivity`, telas e engines nativas em Kotlin. |
-| `iosApp` | Casca iOS: SwiftUI + XcodeGen, `RootCoordinator`, telas e engines nativas em Swift. |
+| `:androidApp` | Casca Android: `Application`, `MainActivity`, superfícies e engines nativas em Kotlin. |
+| `iosApp` | Casca iOS: SwiftUI + XcodeGen, superfícies e engines nativas em Swift. |
 
 Onde cada coisa fica: [`docs/sdd/03_mapa_de_codigo.md`](docs/sdd/03_mapa_de_codigo.md).
 
@@ -78,12 +78,10 @@ o gate inteiro localmente.
 3. Atualizar `iosApp/project.yml` (`bundleIdPrefix`, `PRODUCT_BUNDLE_IDENTIFIER`,
    `CFBundleDisplayName`) e rodar `xcodegen`.
 4. **Deletar `feature/devices/`** (com o `include` e a dependência no `:shared`), o
-   `DeviceScanner` e o Fake dele, as telas nativas de exemplo
-   (`DeviceDetailActivity` + a entrada dela no manifesto, `DeviceDetailView`) e
-   as engines em `androidApp/platform/` e `iosApp/` — são demonstração da
-   fronteira nativa (SDD 03) e da navegação (ADR 0007). **O que fica** é o
-   `nav/` e o `ui/RouteContent.kt`: apague as rotas de exemplo, deixe a rota
-   inicial da sua primeira tela e siga.
+   `DeviceScanner` e o Fake dele, os `DevicePreviewView` das duas cascas e as engines
+   em `androidApp/platform/` e `iosApp/`: são demonstração da fronteira nativa
+   (SDD 03). **O que fica** é o `nav/Route.kt`, o `di/AppKoin.kt` e o `ui/App.kt`: apague
+   as linhas de exemplo e ligue a sua primeira tela.
 5. Revisar `docs/sdd/` para refletir o produto real; iniciar ADRs a partir do 0001.
 6. Manter o gate de 80%: lógica nova nasce em `presentation/`/`domain`/`data` com teste.
 
@@ -92,6 +90,6 @@ o gate inteiro localmente.
 Estão em [`docs/guidelines/`](docs/guidelines/README.md). As que mais pegam quem chega:
 
 - Feature não depende de feature; só o `:shared` conhece features.
-- Lógica não mora em `ui/`, que fica fora da cobertura.
-- Quem decide o destino é a `NavigationPolicy`, nunca a casca nem a tela.
+- Lógica não mora dentro de um `@Composable`, que fica fora da cobertura.
+- Tela recebe callback simples; quem navega é o `App.kt`, nunca a casca.
 - Engine nativa devolve um `Cancellable` por chamada.

@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.koin.core.annotation.InjectedParam
+import org.koin.core.annotation.KoinViewModel
 
 sealed interface DeviceSettingsUiState {
     data object Loading : DeviceSettingsUiState
@@ -17,9 +19,10 @@ sealed interface DeviceSettingsUiState {
     data class Error(val message: String) : DeviceSettingsUiState
 }
 
-/** Recebe `deviceId`, e não `Device`: é o que a rota carrega (ADR 0007). */
+/** Recebe `deviceId`, e não `Device`: é o que a rota carrega (ADR 0010). */
+@KoinViewModel
 class DeviceSettingsViewModel(
-    private val deviceId: String,
+    @InjectedParam private val deviceId: String,
     private val repository: DeviceRepository,
 ) : ViewModel() {
     private val _state = MutableStateFlow<DeviceSettingsUiState>(DeviceSettingsUiState.Loading)

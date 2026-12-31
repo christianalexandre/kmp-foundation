@@ -14,7 +14,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.kmpfoundation.core.ui.designsystem.theme.AppSpacing
 
 /** Moldura de um destino: fundo, insets e cabeçalho. Sem [onBack], não há cabeçalho. */
@@ -41,12 +40,10 @@ fun AppScreen(
 @Composable
 private fun Header(title: String, onBack: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(HEADER_HEIGHT),
+        modifier = Modifier.fillMaxWidth().height(AppSpacing.headerHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextButton(onClick = onBack) { Text("Voltar") }
         Text(text = title, style = MaterialTheme.typography.titleLarge)
     }
 }
-
-private val HEADER_HEIGHT = 56.dp

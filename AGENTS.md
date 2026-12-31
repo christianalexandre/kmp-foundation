@@ -49,7 +49,7 @@ nome, forma de um estado, teste. Decisão nova de arquitetura vira ADR `Approved
 ## Comentário no código
 
 Comentário diz **o que quebra se mexerem aqui**, em até 4 linhas por bloco, e aponta
-(`ADR 0007`, `DEBT-0009`) em vez de repetir. Regra inteira no
+(`ADR 0010`, `DEBT-0009`) em vez de repetir. Regra inteira no
 [guidelines 06](docs/guidelines/06_comentarios.md).
 
 ## Git

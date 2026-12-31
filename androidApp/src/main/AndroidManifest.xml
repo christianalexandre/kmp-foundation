@@ -3,28 +3,19 @@
 
     <application
         android:name=".KmpFoundationApplication"
+        android:enableOnBackInvokedCallback="true"
         android:label="kmp-foundation"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
-        <!--
-            Um host, várias instâncias: cada uma desenha a rota que veio no seu
-            Intent (ADR 0007). O launchMode padrão (standard) é o que permite
-            empilhar mais de uma — trocar por singleTask quebraria a navegação.
-        -->
         <activity
-            android:name=".HostActivity"
+            android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- Destino nativo de exemplo: apagar ao clonar, junto com feature/devices. -->
-        <activity
-            android:name=".DeviceDetailActivity"
-            android:exported="false" />
     </application>
 
 </manifest>
