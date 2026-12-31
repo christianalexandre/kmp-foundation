@@ -3,43 +3,27 @@
 Este documento responde a uma pergunta só: **"acabei de escrever isto, onde
 coloco?"**. O *porquê* de cada regra está no SDD 02 e nos ADRs — aqui é o mapa.
 
-## Topologia: três lugares
+## Topologia
 
 ```mermaid
 graph TB
-    subgraph cascas["Cascas de plataforma - empacotam, nao contem logica"]
-        androidApp["androidApp/<br/>com.android.application<br/>Application, HostActivity<br/>telas e engines nativas em Kotlin"]
-        iosApp["iosApp/<br/>Xcode + XcodeGen<br/>iOSApp, RootCoordinator<br/>telas e engines nativas em Swift"]
+    subgraph cascas["Cascas - empacotam, nao contem logica"]
+        androidApp["androidApp/<br/>Application, HostActivity<br/>telas e engines nativas em Kotlin"]
+        iosApp["iosApp/<br/>iOSApp, RootCoordinator<br/>telas e engines nativas em Swift"]
     end
+    shared["shared/<br/>nav, AppGraph, RouteContent<br/>framework Shared"]
+    feature["feature/nome/<br/>domain, data, presentation, ui, di"]
+    core["core/<br/>common, native-bridge,<br/>ui/designsystem, testing"]
 
-    subgraph shared["composeApp/ - modulo KMP compartilhado"]
-        commonMain["commonMain<br/>logica, UI e contratos<br/>a maior parte do codigo"]
-        androidMain["androidMain<br/>actual de expect/actual"]
-        iosMain["iosMain<br/>actual + RouteViewController"]
-    end
-
-    androidApp -->|depende do projeto| commonMain
-    iosApp -->|linka o framework| commonMain
-    commonMain -.->|actual| androidMain
-    commonMain -.->|actual| iosMain
+    androidApp --> shared
+    iosApp --> shared
+    shared --> feature
+    feature --> core
+    shared --> core
 ```
 
-O erro de leitura mais comum é parear `androidMain` com `iosApp`. **Eles não são
-pares.** Os pares corretos são:
-
-| Papel | Android | iOS |
-| --- | --- | --- |
-| Source set do módulo compartilhado | `composeApp/androidMain` | `composeApp/iosMain` |
-| Módulo de app (casca) | `androidApp/` | `iosApp/` |
-
-`androidMain` é **Kotlin específico de Android que faz parte da biblioteca
-compartilhada** — compila dentro do `composeApp` e vai junto no artefato que o
-`androidApp` consome. `androidApp` é um **módulo Gradle separado que produz o
-APK**; existe porque o AGP 9 proíbe um módulo KMP de ser
-`com.android.application`.
-
-O iOS não tem módulo Gradle equivalente porque o `iosApp` é um projeto Xcode —
-mas o papel é o mesmo.
+A seta só desce. O erro de leitura mais comum é parear `androidMain` com `iosApp`: os pares são
+`androidMain` ↔ `iosMain` (source sets de um módulo) e `androidApp` ↔ `iosApp` (cascas).
 
 ## Assimetrias entre as plataformas: quais são inevitáveis
 
@@ -48,8 +32,8 @@ foi decisão:
 
 | O quê | Android | iOS | Por quê |
 | --- | --- | --- | --- |
-| `actual` de `expect/actual` | `composeApp/androidMain` | `composeApp/iosMain` | O compilador exige o `actual` no source set do alvo. |
-| Entry point Compose | `androidApp/HostActivity` | `composeApp/iosMain/RouteViewController` | Um precisa estar no manifesto; o outro precisa ser exportado no framework, logo é Kotlin. |
+| `actual` de `expect/actual` | `androidMain` do módulo | `iosMain` do módulo | O compilador exige o `actual` no source set do alvo. |
+| Entry point Compose | `androidApp/HostActivity` | `shared/iosMain/RouteViewController` | Um precisa estar no manifesto; o outro precisa ser exportado no framework, logo é Kotlin. |
 | Implementação de engine nativa | `androidApp/` (Kotlin) | `iosApp/` (Swift) | No iOS não há escolha: Swift só existe no projeto Xcode. Manter o Android na casca é **decisão** — ver abaixo. |
 | Dono da pilha de navegação | pilha de Activities | `UINavigationController` | ADR 0007: a pilha é a da plataforma. Cada destino Compose é uma raiz própria. |
 | Tela 100% nativa | `androidApp/` (`View`) | `iosApp/` (SwiftUI) | Ela **é** da plataforma — é o caso que o ADR 0007 existe para suportar. |
@@ -65,17 +49,17 @@ quem a constrói (ADR 0003).
 flowchart TD
     inicio["Codigo novo"] --> q1{"Precisa de API de plataforma?"}
 
-    q1 -->|Nao| q5{"Serve a mais de uma feature?"}
-    q5 -->|Nao| feat["composeApp/commonMain/features/nome/"]
-    q5 -->|Sim| core["composeApp/commonMain/core/"]
+    q1 -->|Nao| q5{"Duas features usam?"}
+    q5 -->|Nao| feat["feature/nome/"]
+    q5 -->|Sim| core["core/"]
 
     q1 -->|Sim| q2{"O Kotlin/Native alcanca<br/>a API sozinho?"}
 
-    q2 -->|"Sim: UIDevice, Build"| ea["NIVEL 1 - expect/actual<br/>expect em core/platform<br/>actual em androidMain e iosMain"]
+    q2 -->|"Sim: UIDevice, Build"| ea["NIVEL 1 - expect/actual<br/>expect em core:native-bridge<br/>actual em androidMain e iosMain"]
 
     q2 -->|"Nao: so via SDK ou Swift"| q3{"O resultado e assincrono?"}
 
-    q3 -->|Nao| sinc["NIVEL 2 - interface sincrona<br/>core/platform, sem callback<br/>exemplo: DeviceScanner.isAvailable"]
+    q3 -->|Nao| sinc["NIVEL 2 - interface sincrona<br/>core:native-bridge, sem callback<br/>exemplo: DeviceScanner.isAvailable"]
     q3 -->|Sim| async["NIVEL 3 - interface + callback + Cancellable<br/>exemplo: DeviceScanner"]
 
     sinc --> impl["Implementacao NA CASCA<br/>androidApp em Kotlin, iosApp em Swift"]
@@ -138,15 +122,17 @@ Em forma de tabela, para consulta rápida:
 
 | Quero adicionar… | Vai em |
 | --- | --- |
-| Tela, ViewModel, entidade, repositório de uma feature | `composeApp/commonMain/features/<nome>/` |
-| **Uma tela Compose** | `features/<nome>/ui/` — **sempre**, sem exceção |
+| Tela, ViewModel, entidade, repositório de uma feature | `feature/<nome>/` |
+| **Uma tela Compose** | `feature/<nome>/ui/` — **sempre**, sem exceção |
 | **Um destino novo** | rota em `nav/Route.kt`, a decisão que leva a ele em `nav/NavigationPolicy.kt`, o título em `nav/RouteTitle.kt` e um ramo no `when` de `ui/RouteContent.kt` |
 | **Uma tela 100% nativa** | a casca (`androidApp/`, `iosApp/`) + uma `Route` com `isNative` |
-| Algo usado por duas ou mais features | `composeApp/commonMain/core/` |
-| Versão do SO, locale, dado de plataforma síncrono | `expect` em `core/platform/` + `actual` nos dois source sets |
-| Contrato de SDK nativo (câmera, BLE, IoT) | `commonMain/core/platform/` — interface + `Cancellable` |
+| Algo usado por duas ou mais features | o `core:<assunto>` dele; módulo novo só com o segundo consumidor |
+| Componente de tela sem modelo de domínio, cor, espaçamento | `core:ui:designsystem` |
+| Fake usado por mais de um módulo | `core:testing` |
+| Versão do SO, locale, dado de plataforma síncrono | `expect` em `core:native-bridge/` + `actual` nos dois source sets |
+| Contrato de SDK nativo (câmera, BLE, IoT) | `core:native-bridge/` — interface + `Cancellable` |
 | Implementação desse SDK | `androidApp/` (Kotlin) e `iosApp/` (Swift) |
-| Registro de uma feature no grafo | `commonMain/features/<nome>/di/` + uma linha no `AppGraph` |
+| Registro de uma feature no grafo | `feature/<nome>/di/` + uma linha no `AppGraph` |
 | Ícone, manifesto, permissão, `Info.plist` | a casca correspondente |
 | Regra de quality gate, target, versão de lib | `build-logic/` ou `gradle/libs.versions.toml` |
 
@@ -183,7 +169,7 @@ graph TB
         content["RouteContent.kt<br/>moldura + despacho"]
     end
 
-    subgraph telas["features/nome/ui/ - toda tela Compose"]
+    subgraph telas["feature/nome/ui/ - toda tela Compose"]
         tela["DeviceListScreen<br/>DeviceSettingsScreen"]
     end
 
@@ -211,7 +197,7 @@ Como isso se lê na prática:
 
 | Pergunta | Resposta |
 | --- | --- |
-| Onde ponho uma tela Compose? | `features/<nome>/ui/` |
+| Onde ponho uma tela Compose? | `feature/<nome>/ui/` |
 | Onde ponho uma tela nativa? | na casca de cada plataforma |
 | Onde decido para onde ir? | `nav/NavigationPolicy.kt` — nunca na casca, nunca na tela |
 | Onde ligo rota a tela? | o `when` do `ui/RouteContent.kt` |
@@ -250,9 +236,3 @@ O contrato da engine é o mesmo nas duas plataformas; o que muda é quem o
 implementa — Kotlin no `androidApp`, Swift no `iosApp`. Em `commonTest`, um Fake
 substitui os dois, e é por isso que toda a lógica acima é testável sem device
 nem simulador.
-
-## Quando isto virar módulos Gradle
-
-O caminho de modularização está no SDD 02. O que importa para este mapa: a regra
-"feature não importa de feature" é o que torna a extração um **mover pasta**. Se
-ela for violada, este mapa deixa de valer antes do previsto.

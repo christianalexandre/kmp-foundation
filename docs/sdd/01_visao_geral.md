@@ -25,12 +25,12 @@ projeto.
 
 - **KMP**: lógica compartilhada em `commonMain`; código de plataforma só onde a
   plataforma exige (`androidMain`/`iosMain` + ilhas nativas documentadas no SDD 02).
-- **Cobertura mínima de 80% de linha** no código de lógica (Kover, gate local
+- **Cobertura mínima de 80% de linha em cada módulo**, no código de lógica (Kover, gate local
   que falha o build). Pacotes `*.ui.*` ficam fora da medição — em contrapartida,
-  é proibido ter lógica neles (style guide).
+  é proibido ter lógica neles ([guidelines 07](../guidelines/07_testes.md)).
 - **Análise estática**: Detekt com formatting (ktlint); zero issues tolerados.
 - **Tudo local**: os gates rodam em `./gradlew check`, sem depender de CI.
-  (CI/CD é etapa futura; ver `docs/tech-debt.md`.)
+  (CI/CD é etapa futura; ver [DEBT-0008](../tech-debt/0008-ci-cd-e-os-gates-que-dependem-dela.md).)
 - **Versão do AGP é acoplada à versão do Android Studio.** Cada release do
   Studio suporta uma faixa de AGP; subir o AGP além dela quebra o sync do IDE
   ainda que a build por terminal passe. Ao mexer no AGP, consultar a matriz de

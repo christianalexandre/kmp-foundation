@@ -27,5 +27,5 @@ pre-push:
       # O gate de COBERTURA continua fora daqui de propósito: ele impediria o
       # push de uma branch de WIP (backup, PR em draft, spike). Teste quebrado
       # nunca é WIP legítimo; cobertura baixa é. Cobertura e lint completo são
-      # gate de PR — ver docs/tech-debt.md.
+      # gate de PR — ver docs/guidelines/07_testes.md.
       run: ./gradlew allTests

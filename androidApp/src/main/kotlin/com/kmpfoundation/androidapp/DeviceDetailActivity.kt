@@ -19,19 +19,8 @@ import com.kmpfoundation.nav.RouteCodec
 import com.kmpfoundation.nav.titleOf
 
 /**
- * Destino **100% nativo**: UI de `View`, sem uma linha de Compose. Par do
- * `DeviceDetailView.swift`.
- *
- * É o exemplo do que o ADR 0007 existe para suportar — a tela que um SDK entrega
- * pronta (pareamento, preview de câmera, player) e que não vale a pena embrulhar
- * em Compose. Dela sai outro destino Compose, que é o caso de tela nativa como
- * hub e o que torna raiz Compose única inviável.
- *
- * O cabeçalho é desenhado em `View` aqui, e o texto vem de `titleOf` — o mesmo que
- * o Compose e o iOS usam. A tela nativa desenha o cabeçalho, não decide o que ele
- * diz. A costura aparece, e num app real apareceria igual: a tela é do SDK.
- *
- * Exemplo do template: apagar junto com `features/devices` ao clonar.
+ * Destino **100% nativo** (ADR 0007): o lugar de uma tela que um SDK entrega pronta.
+ * Par do `DeviceDetailView.swift`. Exemplo: apagar junto com `feature/devices`.
  */
 class DeviceDetailActivity : ComponentActivity() {
 

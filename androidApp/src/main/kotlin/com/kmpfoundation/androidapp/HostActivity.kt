@@ -12,19 +12,8 @@ import com.kmpfoundation.nav.RouteCodec
 import com.kmpfoundation.ui.RouteContent
 
 /**
- * Hospeda **um** destino Compose — ADR 0007.
- *
- * É uma classe só, com várias instâncias: cada uma lê a sua rota do próprio
- * `Intent` e desenha. Não é "uma Activity por tela" no sentido de escrever vinte
- * Activities; é um host, empilhado quantas vezes a navegação pedir.
- *
- * O modelo de Activity única não estava disponível aqui: telas de SDK **são**
- * Activities, então o app é multi-Activity no instante em que uma delas abre. E
- * uma tela Compose por cima de uma tela nativa é impossível com raiz única, que é
- * justamente o caso que o ADR 0007 precisa suportar.
- *
- * De brinde, a navegação sobrevive à morte de processo sem código nosso: o
- * sistema restaura a task com os `Intent` intactos, e cada host relê sua rota.
+ * Hospeda **um** destino Compose; a pilha é a de Activities (ADR 0007). A rota vem no
+ * `Intent`, e é por isso que a navegação sobrevive à morte de processo.
  */
 class HostActivity : ComponentActivity() {
 
@@ -51,11 +40,7 @@ class HostActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * A casca sabe **como** apresentar, nunca **o quê**: a rota já chegou decidida
-     * pela [NavigationPolicy]. Destino nativo vira outra Activity; destino Compose
-     * vira outra instância desta.
-     */
+    /** A rota chega decidida pela [NavigationPolicy]; aqui só se escolhe **como** apresentar. */
     private fun navigate(to: Route) {
         val intent = if (to.isNative) {
             DeviceDetailActivity.newIntent(this, to)

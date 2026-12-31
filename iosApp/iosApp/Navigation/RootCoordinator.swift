@@ -1,34 +1,10 @@
-import ComposeApp
+import Shared
 import SwiftUI
 import UIKit
 
-/// Casca de navegação do iOS — ADR 0007.
-///
-/// O `UINavigationController` é dono da pilha, e cada destino é seu próprio view
-/// controller: um `ComposeUIViewController` para as telas Compose, um
-/// `UIHostingController` para as nativas. É isso que dá transição de push e
-/// swipe-back do UIKit de verdade, inclusive entre telas Compose.
-///
-/// **Esta casca não decide destino.** Ela recebe uma `Route` já escolhida pela
-/// `NavigationPolicy` e sabe apenas como apresentá-la. Não existe pilha em Kotlin
-/// espelhando esta — sem espelho, não há sincronização a manter nem laço a evitar.
-///
-/// ## A nav bar fica escondida SEMPRE
-///
-/// Decisão de produto: a tela inicial não tem cabeçalho, e as demais têm — nas
-/// duas plataformas, com o mesmo desenho. Isso descarta as duas formas de usar a
-/// barra do UIKit:
-///
-/// - **Esconder só na raiz** é um bug já pago: ao empilhar, a barra anima para
-///   dentro enquanto o conteúdo novo já começa abaixo dela, e a faixa da barra
-///   mostra a tela de saída por alguns frames.
-/// - **Sempre visível com título vazio na raiz** deixa uma faixa em branco no topo
-///   da tela inicial, que é chrome visível.
-///
-/// Então o cabeçalho é desenhado em Compose (`ui/RouteContent.kt`) e em SwiftUI
-/// nos destinos nativos, com o texto vindo de `titleOf` — um lugar só, comum às
-/// duas plataformas. O preço é este arquivo: sem a barra, o UIKit desliga o gesto
-/// de voltar, e ele precisa ser reabilitado à mão pelo delegate abaixo.
+/// Dono da pilha no iOS (ADR 0007): apresenta a `Route` que recebe, nunca escolhe destino.
+/// A nav bar fica escondida sempre; escondê-la só na raiz mostra a tela de saída na faixa
+/// da barra durante o push (SDD 02).
 final class RootCoordinator: NSObject {
 
     private let graph: AppGraph
@@ -60,15 +36,8 @@ final class RootCoordinator: NSObject {
         navigationController?.popViewController(animated: true)
     }
 
-    /// O único ponto do app que sabe **como** cada tipo de destino é montado.
-    ///
-    /// Os nomes são achatados (`RouteDeviceDetail`, não `Route.DeviceDetail`): uma
-    /// `sealed interface` do Kotlin vira **protocolo** em Objective-C, e protocolo
-    /// não tem tipo aninhado. É a mesma restrição de exportação que o SDD 02 já
-    /// registra para os contratos de engine.
-    ///
-    /// `canGoBack` é `false` só para a raiz da pilha, e é o que decide se existe
-    /// cabeçalho. Quem sabe disso é esta casca, porque a pilha é dela.
+    /// O Swift vê `RouteX`, e não `Route.X`: `sealed interface` vira protocolo Objective-C, que
+    /// não aninha tipo. `canGoBack` é `false` só na raiz, e é o que tira o cabeçalho.
     private func controller(for route: Route, canGoBack: Bool) -> UIViewController {
         let onBack: (() -> Void)? = canGoBack ? { [weak self] in self?.pop() } : nil
 

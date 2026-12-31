@@ -9,12 +9,12 @@ arquitetura por feature já configurados.
 
 | Área | O quê |
 | --- | --- |
-| Documentação | `docs/` com RFC, ADR, SDD e guidelines (ciclo de vida em `docs/README.md`) |
+| Documentação | [`docs/`](docs/README.md) com SDD, guidelines, ADR, RFC e dívidas com gatilho, conferida pelo `make docs-check`. [`AGENTS.md`](AGENTS.md) é a entrada dos assistentes de código |
 | Quality gates | Kover (cobertura ≥ 80%) + Detekt/ktlint (código **e** convention plugins) em `./gradlew check`; SwiftLint no código Swift |
 | Build | AGP 9 + Gradle 9.5, Version Catalog (`gradle/libs.versions.toml`) e convention plugins em `build-logic/` |
-| Arquitetura | Package-by-feature (`core/` + `features/<nome>/{domain,data,presentation,ui}`), MVVM sem use case, DI manual + ViewModel multiplataforma. Mapa em `docs/sdd/03_mapa_de_codigo.md` |
+| Arquitetura | Um módulo por feature (`:feature:<nome>`) e por assunto de core (`:core:*`), agregados no `:shared` (ADR 0008). MVVM sem use case, DI manual e ViewModel multiplataforma |
 | Navegação | Sem biblioteca: o container nativo é dono da pilha, uma raiz Compose por destino (ADR 0007). Rotas e política em `nav/`, testadas em `commonTest` |
-| Exemplos | `features/devices/` cobre os três casos, sem repetição: navegação Compose → Compose, Compose → tela 100% nativa → Compose por cima dela, e chamada assíncrona à casca nativa com cancelamento real. Testes com Fakes |
+| Exemplos | `:feature:devices` cobre os três casos, sem repetição: navegação Compose → Compose, Compose → tela 100% nativa → Compose por cima dela, e chamada assíncrona à casca nativa com cancelamento real. Testes com Fakes |
 
 ## Pré-requisitos
 
@@ -32,13 +32,16 @@ arquitetura por feature já configurados.
 
 | Módulo | Papel |
 | --- | --- |
-| `composeApp` | Lógica e UI compartilhadas (KMP): Android library + framework iOS. É onde vivem os gates. |
-| `androidApp` | Casca Android: `Application`, `HostActivity` (host de um destino Compose), as telas nativas e as engines nativas em Kotlin. Sem lógica de negócio — o AGP 9 exige que o app seja um módulo separado do módulo KMP. |
-| `iosApp` | Casca iOS: SwiftUI + XcodeGen, o `RootCoordinator` (dono da pilha), as telas nativas e as engines nativas em Swift. |
+| `:shared` | Agregador: navegação, composition root e o framework iOS. |
+| `:feature:devices` | Feature de exemplo, com as camadas `domain`, `data`, `presentation`, `ui` e `di`. |
+| `:core:common` | Resultado e erro tipados. |
+| `:core:native-bridge` | Contratos que as cascas implementam com SDK nativo. |
+| `:core:ui:designsystem` | Tema, espaçamento, moldura de tela e componentes. |
+| `:core:testing` | Fakes compartilhados, só para `commonTest`. |
+| `:androidApp` | Casca Android: `Application`, `HostActivity`, telas e engines nativas em Kotlin. |
+| `iosApp` | Casca iOS: SwiftUI + XcodeGen, `RootCoordinator`, telas e engines nativas em Swift. |
 
-> `androidMain` é par de `iosMain` (source sets do módulo compartilhado), **não**
-> de `iosApp`. O mapa completo de onde cada coisa fica está em
-> [`docs/sdd/03_mapa_de_codigo.md`](docs/sdd/03_mapa_de_codigo.md).
+Onde cada coisa fica: [`docs/sdd/03_mapa_de_codigo.md`](docs/sdd/03_mapa_de_codigo.md).
 
 ## Comandos
 
@@ -46,10 +49,10 @@ Tudo passa pelo `make` — rode `make` (ou `make help`) para a lista completa.
 
 ```sh
 make bootstrap    # instala ferramentas, instala os git hooks e gera o projeto iOS
-make check        # gate completo: testes (JVM + iOS) + cobertura + detekt + swiftlint
+make check        # gate completo: docs, módulos, comentários, testes (JVM + iOS), cobertura e lint
 make test         # só os testes multiplataforma
 make lint         # análise estática (Kotlin + Swift) | make format  para autocorrigir
-make coverage     # verifica o gate de 80% e abre o relatório HTML
+make coverage     # confere os 80% por módulo e lista os relatórios HTML
 make android-run  # instala e abre no device/emulador Android
 make ios-run      # compila, instala e abre no simulador iOS
 ```
@@ -68,14 +71,14 @@ o gate inteiro localmente.
 ## Checklist de clonagem (transformar o template em app real)
 
 1. Clonar/copiar este repositório e trocar `rootProject.name` em `settings.gradle.kts`.
-2. Renomear o pacote `com.kmpfoundation` — código (`commonMain`/`iosMain`, a
-   `HostActivity` e a `KmpFoundationApplication` do `androidApp`, incluindo o
-   `android:name` e os `activity` no manifesto), o `namespace` de cada módulo, o
-   `applicationId` em `androidApp/build.gradle.kts` e os filtros de cobertura em
-   `build-logic/.../Quality.kt`.
+2. Renomear o pacote `com.kmpfoundation` no código, no `BASE_PACKAGE` de
+   `build-logic/.../ProjectCatalog.kt` (é de onde sai o namespace dos módulos), no
+   `applicationId` e no `namespace` do `androidApp`, no manifesto e no `Makefile`. O prefixo dos
+   convention plugins (`kmpfoundation.*`) está em `build-logic/convention/build.gradle.kts`.
 3. Atualizar `iosApp/project.yml` (`bundleIdPrefix`, `PRODUCT_BUNDLE_IDENTIFIER`,
    `CFBundleDisplayName`) e rodar `xcodegen`.
-4. **Deletar `features/devices/`** (e seus testes), as telas nativas de exemplo
+4. **Deletar `feature/devices/`** (com o `include` e a dependência no `:shared`), o
+   `DeviceScanner` e o Fake dele, as telas nativas de exemplo
    (`DeviceDetailActivity` + a entrada dela no manifesto, `DeviceDetailView`) e
    as engines em `androidApp/platform/` e `iosApp/` — são demonstração da
    fronteira nativa (SDD 03) e da navegação (ADR 0007). **O que fica** é o
@@ -84,24 +87,11 @@ o gate inteiro localmente.
 5. Revisar `docs/sdd/` para refletir o produto real; iniciar ADRs a partir do 0001.
 6. Manter o gate de 80%: lógica nova nasce em `presentation/`/`domain`/`data` com teste.
 
-## Regras que sustentam o gate de cobertura
+## Regras
 
-- Lógica **não** vive em `ui/` — composables são casca fina sobre um ViewModel.
-- Pacotes `*.ui.*` ficam fora da medição de cobertura (filtro único no convention plugin).
-- Feature não importa de outra feature; só de `core/`. Comunicação entre features
-  passa pelo grafo de DI/navegação.
-- Só `di/` conhece features; `core/` nunca (senão vira ciclo ao modularizar).
-  Cada feature monta a si mesma em `features/<nome>/di/` — ver ADR 0001.
-- O `AppGraph` é construído pela casca da **aplicação** (`Application` / `iOSApp`),
-  nunca por uma Activity ou tela — ver ADR 0003.
-- Engine nativa devolve um `Cancellable` **por chamada** e não guarda estado de
-  chamada — ver ADR 0004.
-- **Toda tela Compose mora em `features/<nome>/ui/`.** `ui/RouteContent.kt` só
-  faz moldura e despacho rota → tela; nenhuma tela nasce dentro dele.
-- **A casca nunca decide destino** — quem decide é `nav/NavigationPolicy`, que é
-  função pura e testada em `commonTest`. Ver ADR 0007.
-- Estado que precisa atravessar telas vive no `AppGraph`, **não** na composição:
-  com uma raiz Compose por destino, cada tela tem composição própria.
+Estão em [`docs/guidelines/`](docs/guidelines/README.md). As que mais pegam quem chega:
 
-Detalhes em `docs/guidelines/01_style_guide.md` e `docs/sdd/02_arquitetura.md`.
-Para "onde ponho este arquivo?", `docs/sdd/03_mapa_de_codigo.md`.
+- Feature não depende de feature; só o `:shared` conhece features.
+- Lógica não mora em `ui/`, que fica fora da cobertura.
+- Quem decide o destino é a `NavigationPolicy`, nunca a casca nem a tela.
+- Engine nativa devolve um `Cancellable` por chamada.

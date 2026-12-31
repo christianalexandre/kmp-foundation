@@ -45,6 +45,8 @@ detekt-formatting = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version
 # Consumidas pelo build-logic (convention plugins) como implementation.
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
+compose-gradle-plugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "composeMultiplatform" }
+compose-compiler-gradle-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 kover-gradle-plugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", version.ref = "kover" }
 detekt-gradle-plugin = { module = "dev.detekt:detekt-gradle-plugin", version.ref = "detekt" }
 
@@ -60,5 +62,5 @@ androidKmpLibrary = { id = "com.android.kotlin.multiplatform.library", version.r
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 
-# Convention plugins (build-logic/): aplicar por id nos módulos —
-# id("kmpfoundation.kmp.module") e id("kmpfoundation.quality").
+# Convention plugins (build-logic/), aplicados por id nos módulos: kmpfoundation.kmp.module,
+# kmpfoundation.kmp.compose, kmpfoundation.feature, kmpfoundation.quality e kmpfoundation.android.app.

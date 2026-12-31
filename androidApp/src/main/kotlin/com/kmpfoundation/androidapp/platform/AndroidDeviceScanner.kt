@@ -2,22 +2,14 @@ package com.kmpfoundation.androidapp.platform
 
 import android.os.Handler
 import android.os.Looper
-import com.kmpfoundation.core.platform.CallHandle
-import com.kmpfoundation.core.platform.Cancellable
-import com.kmpfoundation.core.platform.DeviceScanCallback
-import com.kmpfoundation.core.platform.DeviceScanner
+import com.kmpfoundation.core.nativebridge.CallHandle
+import com.kmpfoundation.core.nativebridge.Cancellable
+import com.kmpfoundation.core.nativebridge.DeviceScanCallback
+import com.kmpfoundation.core.nativebridge.DeviceScanner
 
 /**
- * Simula uma busca de dispositivos: acha um a cada [INTERVAL_MS] até
- * [MAX_DEVICES]. O SDK real (BLE, mDNS) entra exatamente aqui.
- *
- * A **tarefa repetida é recurso de verdade**: se ninguém cancelar, ela segue
- * agendando a si mesma. É o que torna este exemplo honesto — o `cancel()` tem
- * o que desligar.
- *
- * Repare que o trabalho não vai para a main thread por ser trabalho; num SDK
- * real ele roda nas threads do próprio SDK. O que o contrato exige é que a
- * **entrega do callback** seja serializada — aqui, pelo Handler da main.
+ * Simula uma busca, um dispositivo a cada [INTERVAL_MS]; o SDK real entra aqui. A tarefa
+ * se reagenda sozinha: sem o `cancel()`, ela continua rodando.
  */
 class AndroidDeviceScanner : DeviceScanner {
     private val handler = Handler(Looper.getMainLooper())

@@ -1,15 +1,8 @@
 import Foundation
-import ComposeApp
+import Shared
 
-/// Simula uma busca de dispositivos: acha um a cada intervalo até o limite.
-/// O SDK real (BLE, mDNS) entra exatamente aqui.
-///
-/// O `Timer` é recurso de verdade — segue disparando até alguém invalidá-lo.
-/// É o que torna este exemplo honesto: o `cancel()` tem o que desligar.
-///
-/// O contrato pede entrega de callback serializada; o Timer agendado no
-/// RunLoop principal já garante isso. O trabalho de um SDK real roda nas
-/// threads dele — só a entrega é marshalada.
+/// Simula uma busca, um dispositivo por intervalo; o SDK real entra aqui. O `Timer` segue
+/// disparando até alguém invalidá-lo, e o RunLoop principal entrega os callbacks em série.
 final class SwiftDeviceScanner: NSObject, DeviceScanner {
     private static let intervalSeconds = 0.8
     private static let maxDevices = 5
