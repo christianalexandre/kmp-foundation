@@ -1,19 +1,7 @@
 import SwiftUI
 
-/// Destino **100% nativo**: SwiftUI puro, sem uma linha de Compose.
-///
-/// É o exemplo do que o ADR 0007 existe para suportar — a tela que um SDK entrega
-/// pronta (pareamento, preview de câmera, player) e que não vale a pena embrulhar
-/// em Compose. Dela sai outro destino Compose, que é o caso de tela nativa como
-/// hub.
-///
-/// O cabeçalho é desenhado aqui, em SwiftUI, porque a nav bar do UIKit está
-/// escondida (ver `RootCoordinator`). O **texto** vem de `titleOf`, em Kotlin, e é
-/// o mesmo que o Android usa: a tela nativa desenha o cabeçalho, não decide o que
-/// ele diz. A costura aparece — este cabeçalho é código separado do Compose — e
-/// num app real ela apareceria igual, porque a tela é do SDK.
-///
-/// Exemplo do template: apagar junto com `features/devices` ao clonar.
+/// Destino **100% nativo** (ADR 0007): o lugar de uma tela que um SDK entrega pronta.
+/// Par do `DeviceDetailActivity.kt`. Exemplo: apagar junto com `feature/devices`.
 struct DeviceDetailView: View {
 
     let deviceId: String

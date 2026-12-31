@@ -21,7 +21,7 @@ android {
             // sai enganoso — com aparência de confiável. Medição exige Release.
             //
             // Assinado com a chave de DEBUG de propósito: isto habilita medir em
-            // device, não distribuir. Assinatura de verdade é assunto da dívida #7
+            // device, não distribuir. Assinatura de verdade é assunto da DEBT-0007
             // (ambientes de build e segredos), ainda adiada.
             signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
@@ -34,7 +34,7 @@ android {
 }
 
 dependencies {
-    implementation(projects.composeApp)
+    implementation(projects.shared)
     implementation(libs.compose.runtime)
     // A casca precisa de layout para consumir insets: com targetSdk 35+ o sistema
     // força edge-to-edge, e quem hospeda o Compose é quem trata as barras.

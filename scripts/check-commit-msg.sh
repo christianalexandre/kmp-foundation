@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Valida a mensagem de commit: sem trailer Co-Authored-By e no formato
-# Conventional Commits (regra do docs/guidelines/01_style_guide.md).
+# Conventional Commits (regra do docs/guidelines/08_commits_e_pr.md).
 set -euo pipefail
 
 msg_file="$1"

@@ -10,11 +10,7 @@ import org.gradle.kotlin.dsl.withType
 
 internal const val MIN_LINE_COVERAGE_PERCENT = 80
 
-/**
- * Detekt + ruleset de formatação (ktlint embutido). Config em `detekt.yml` na
- * raiz; qualquer issue falha o build. Aplicado a todo módulo Kotlin — inclusive
- * ao app Android, que não tem cobertura mas tem código a lintar.
- */
+/** Detekt com o ktlint embutido; qualquer achado falha o build (`detekt.yml` na raiz). */
 internal fun Project.configureDetekt() {
     pluginManager.apply("dev.detekt")
 
@@ -43,9 +39,8 @@ internal fun Project.configureDetekt() {
 }
 
 /**
- * Kover: cobertura de LINHA mínima de 80%. Pacotes `*.ui.*` (composables) e
- * entry points de plataforma ficam fora da medição — a regra que sustenta o
- * filtro está no style guide: lógica não vive em `ui/`.
+ * Cobertura de linha mínima, **por módulo**. `*.ui.*` e entry points não contam, e por
+ * isso lógica não mora em `ui/` (guidelines 07).
  */
 internal fun Project.configureKover() {
     pluginManager.apply("org.jetbrains.kotlinx.kover")

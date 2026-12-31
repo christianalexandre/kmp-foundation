@@ -30,8 +30,14 @@ dependencyResolutionManagement {
     }
 }
 
-// Lógica e UI compartilhadas (KMP: Android library + iOS framework).
-include(":composeApp")
-// Casca Android que empacota o módulo compartilhado. Separado por exigência do
-// AGP 9: um módulo KMP não pode mais ser `com.android.application`.
+// Casca Android: o AGP 9 proíbe um módulo KMP de ser `com.android.application`.
 include(":androidApp")
+// Agregador: navegação, composition root e o único framework iOS.
+include(":shared")
+
+include(":core:common")
+include(":core:native-bridge")
+include(":core:testing")
+include(":core:ui:designsystem")
+
+include(":feature:devices")

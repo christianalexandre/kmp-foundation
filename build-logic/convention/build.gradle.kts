@@ -9,6 +9,8 @@ plugins {
 dependencies {
     implementation(libs.kotlin.gradle.plugin)
     implementation(libs.android.gradle.plugin)
+    implementation(libs.compose.gradle.plugin)
+    implementation(libs.compose.compiler.gradle.plugin)
     implementation(libs.kover.gradle.plugin)
     implementation(libs.detekt.gradle.plugin)
     detektPlugins(libs.detekt.formatting)
@@ -32,9 +34,21 @@ gradlePlugin {
             id = "kmpfoundation.kmp.module"
             implementationClass = "KmpModuleConventionPlugin"
         }
+        register("kmpCompose") {
+            id = "kmpfoundation.kmp.compose"
+            implementationClass = "KmpComposeConventionPlugin"
+        }
+        register("feature") {
+            id = "kmpfoundation.feature"
+            implementationClass = "FeatureConventionPlugin"
+        }
         register("androidApp") {
             id = "kmpfoundation.android.app"
             implementationClass = "AndroidAppConventionPlugin"
+        }
+        register("lint") {
+            id = "kmpfoundation.lint"
+            implementationClass = "LintConventionPlugin"
         }
         register("quality") {
             id = "kmpfoundation.quality"

@@ -2,48 +2,50 @@
 
 ## Módulos Gradle
 
-| Módulo | Plugin Android | Papel |
+| Módulo | Convention plugin | Papel |
 | --- | --- | --- |
-| `composeApp` | `com.android.kotlin.multiplatform.library` | Lógica e UI compartilhadas (KMP): Android library + framework iOS. É onde vivem os gates. |
-| `androidApp` | `com.android.application` | Casca Android: `Application` (dona do composition root), `HostActivity` (host de um destino Compose), as telas nativas, engines nativas em Kotlin e manifesto. Sem lógica de negócio. |
-| `iosApp` | — (XcodeGen) | Casca iOS: `iOSApp` (dona do composition root), `RootCoordinator` (dono da pilha), as telas nativas em SwiftUI e engines nativas em Swift. |
+| `:androidApp` | `kmpfoundation.android.app` | Casca Android: `Application` (dona do composition root), `HostActivity`, telas e engines nativas em Kotlin, manifesto. Sem lógica de negócio. |
+| `iosApp` | — (XcodeGen) | Casca iOS: `iOSApp` (dona do composition root), `RootCoordinator` (dono da pilha), telas e engines nativas em Swift. |
+| `:shared` | `kmpfoundation.kmp.compose` | **Agregador**: `nav/`, `di/AppGraph`, `ui/RouteContent` e o único framework iOS (`Shared`). Nenhuma tela nasce aqui. |
+| `:feature:devices` | `kmpfoundation.feature` | Feature de **exemplo**: busca, ajustes e tela nativa. Apagar ao clonar. |
+| `:core:common` | `kmpfoundation.kmp.module` | `Outcome` e `AppError`. |
+| `:core:native-bridge` | `kmpfoundation.kmp.module` | Contratos da fronteira nativa: `Cancellable`, `CallHandle` e as interfaces das engines. |
+| `:core:ui:designsystem` | `kmpfoundation.kmp.compose` | `AppTheme`, `AppSpacing`, `AppScreen` e os componentes sem domínio. |
+| `:core:testing` | `kmpfoundation.kmp.module` | Fakes usados por mais de um módulo. Só entra em `commonTest`. |
 
-A separação entre `composeApp` e `androidApp` **é exigência do AGP 9**: um
-módulo KMP não pode mais ser `com.android.application`, e o entry point Android
-precisa de um módulo próprio. O efeito colateral é bom — as duas cascas
-(Android e iOS) ficam simétricas em volta do mesmo núcleo compartilhado.
+```mermaid
+graph TD
+    androidApp[":androidApp"] --> shared[":shared"]
+    iosApp["iosApp"] -->|framework Shared| shared
+    shared --> f0[":feature:devices"]
+    f0 --> common
+    f0 --> ds
+    f0 --> bridge
+    shared --> ds[":core:ui:designsystem"]
+    shared --> bridge[":core:native-bridge"]
+    bridge --> common[":core:common"]
+```
 
-Os pares corretos, que confundem com frequência (`androidMain` **não** é par de
-`iosApp`):
+A decisão está no [ADR 0008](../adr/0008-modulos-gradle-por-feature-e-core.md); as regras, no
+[guidelines 03](../guidelines/03_modulos_e_camadas.md). `:shared` e `:androidApp` são separados
+porque o AGP 9 proíbe um módulo KMP de ser `com.android.application`.
 
-| Papel | Android | iOS |
-| --- | --- | --- |
-| Source set do módulo compartilhado | `composeApp/androidMain` | `composeApp/iosMain` |
-| Módulo de app (casca) | `androidApp/` | `iosApp/` |
+O `:core:native-bridge` é o único módulo com `export()` no framework: é ele que o Swift
+implementa. Tipo de outro módulo aparece no Swift com o nome do módulo na frente.
 
-`androidMain`/`iosMain` guardam **apenas** os `actual` de `expect/actual` e
-código compartilhado que precise de API de plataforma. Implementações de engine
-nativa vivem na **casca** — ver "Fronteira KMP ↔ nativo" abaixo.
+`androidMain` e `iosMain` guardam **apenas** os `actual` de `expect/actual` e código que
+precise de API de plataforma. Implementação de engine nativa vive na **casca** (ver
+"Fronteira KMP ↔ nativo" abaixo). `androidMain` é par de `iosMain`, e `androidApp`, de `iosApp`.
 
-> O mapa completo de "onde ponho isto?", com diagramas e tabela de consulta,
-> está no **SDD 03 — Mapa de código**.
+> "Onde ponho isto?", com diagramas e tabela de consulta: **SDD 03 — Mapa de código**.
 
-## Organização: package-by-feature
+## Organização: um módulo por feature
 
-Dentro do `composeApp`, organização por **feature**, não por camada: `di/`
-(composition root), `core/` (transversal), `nav/` (rotas e política), `ui/`
-(moldura + despacho de rota) e `features/<nome>/` com as camadas `domain`,
-`data`, `presentation`, `ui` e `di`. A estrutura desenhada e a tabela de "o que
-vai onde" estão no **SDD 03 — Mapa de código**.
+Dentro de cada `:feature:<nome>`, as camadas são pastas: `domain`, `data`, `presentation`,
+`ui` e `di`. `nav/` e `ui/RouteContent` ficam no `:shared` porque ligam rota a tela, e só o
+topo pode conhecer as features.
 
-`nav/` e `ui/` ficam **fora de `core/`** pelo mesmo motivo que o `AppGraph`:
-`nav/` poderia morar em `core/` (só conhece ids), mas `ui/RouteContent` conhece
-features por definição — é ele que liga rota a tela — e `core/` não pode conhecer
-feature nenhuma. Manter os dois juntos no topo evita a pergunta recorrente de
-qual dos dois é qual.
-
-**Regras de dependência** (verificadas em review; enforcement automático é
-dívida registrada):
+**Regras de dependência** (verificadas pelo `make modules-check`):
 
 1. `domain` não importa de `data`, `presentation` nem `ui`. Kotlin puro.
 2. `data` implementa as portas de `domain`; não conhece `presentation`/`ui`.
@@ -51,16 +53,15 @@ dívida registrada):
    **sem camada de use case** entre os dois (ADR 0005). Operação que só
    repassaria não vira classe.
 4. `ui` só consome `presentation`. Lógica em `ui/` é defeito de review.
-5. **Feature não importa de outra feature** — só de `core/`. Composição entre
-   features acontece no `AppGraph`/navegação. É esta regra que torna a extração
-   de um módulo Gradle futuro um "mover pasta".
+5. **Feature não depende de outra feature** — só de `core:*`. Composição entre
+   features acontece no `:shared` (`AppGraph` e navegação).
 
 ## Injeção de dependência: manual, com grafo por feature
 
 Sem framework — decisão registrada no **ADR 0001**, com o gatilho para
 reavaliar. O grafo é código explícito, em dois níveis:
 
-- **`features/<nome>/di/<Nome>Graph.kt`** — único lugar que conhece as tripas da
+- **`feature/<nome>/di/<Nome>Graph.kt`** — único lugar que conhece as tripas da
   feature (repositório, ViewModel). Dependências compartilhadas entram por
   construtor.
 - **`di/AppGraph.kt`** — o composition root, no topo. Cresce **uma linha por
@@ -69,8 +70,8 @@ reavaliar. O grafo é código explícito, em dois níveis:
 Regras que decorrem disso:
 
 - O `AppGraph` mora **fora de `core/`**. `core/` é infraestrutura consumida pelas
-  features; um grafo lá dentro criaria ciclo (`feature → core → feature`) assim
-  que as features virarem módulos.
+  features; um grafo lá dentro criaria ciclo
+  (`feature → core → feature`), que o Gradle recusa.
 - **ViewModel é criado por factory, nunca guardado no grafo.** O ciclo de vida
   pertence ao `viewModel { }` da UI (ViewModelStore da plataforma). Guardar a
   instância no grafo vazaria estado entre telas.
@@ -111,7 +112,7 @@ mesmo pacote `androidx.lifecycle` em `commonMain`) com `viewModelScope`:
 
 ## Tratamento de erro
 
-`Outcome<T>` selado com `AppError` tipado, em `core/result/` — **ADR 0002**.
+`Outcome<T>` selado com `AppError` tipado, em `core:common` — **ADR 0002**.
 Operação que pode falhar declara isso na assinatura; a tradução de erro para
 texto e ação acontece no ViewModel, nunca no composable.
 
@@ -185,13 +186,13 @@ busca encontrou, mesmo depois de passar por uma tela nativa.
 - Rota carregando objeto de domínio em vez de id.
 - Aplicar o padrão de engine (`Cancellable`/`CallHandle`) a abertura de tela.
 
-Em aberto e registrado: o mecanismo no Android (dívida #11), a biblioteca de
-navegação, e a entrada por deeplink/push (dívida #12).
+Em aberto e registrado: o mecanismo no Android (DEBT-0011), a biblioteca de
+navegação, e a entrada por deeplink/push (DEBT-0012).
 
 ## Fronteira KMP ↔ nativo
 
 Convenções provadas no imou-smart-home e **executadas aqui** em
-`core/platform/`, em **três níveis** — cada um com um exemplo vivo. A árvore de
+`core:native-bridge/`, em **três níveis** — cada um com um exemplo vivo. A árvore de
 decisão completa está no SDD 03; aqui ficam as regras.
 
 ### Interface Swift-friendly para engines nativas
@@ -211,7 +212,7 @@ O template **não tem uma engine dedicada a esse caso**: o exemplo dele é o
 `isAvailable` do `DeviceScanner`, que é exatamente isso e nada mais. Uma engine
 só-síncrona seria a mesma interface sem o `startScan`.
 
-O caso **assíncrono** (`core/platform/DeviceScanner.kt`) acrescenta callback e
+O caso **assíncrono** (`core:native-bridge/DeviceScanner.kt`) acrescenta callback e
 handle de cancelamento:
 
 ```kotlin
@@ -231,7 +232,7 @@ fun DeviceScanner.scan(): Flow<ScanEvent> = callbackFlow {   // adapter p/ Kotli
 `invokeOnCancellation` é o que amarra o cancelamento da coroutine ao recurso
 nativo — sem ele, o rádio segue ligado depois que a tela morre.
 
-`Cancellable` e o helper `CallHandle` vivem em `core/platform/Cancellable.kt`,
+`Cancellable` e o helper `CallHandle` vivem em `core:native-bridge/Cancellable.kt`,
 separados das engines de exemplo. A implementação devolve
 `CallHandle { /* para o recurso */ }` — nunca uma classe própria (ADR 0006).
 
@@ -264,7 +265,7 @@ São **dois, e a escolha é objetiva**:
 
 | Situação | Mecanismo |
 | --- | --- |
-| Dado de plataforma que o Kotlin/Native alcança (versão do SO, locale) | `expect/actual` — `core/platform/Platform.kt` |
+| Dado de plataforma que o Kotlin/Native alcança (versão do SO, locale) | `expect/actual` — `core:native-bridge/Platform.kt` |
 | Só o SDK/Swift alcança, mas responde na hora | Interface síncrona — `DeviceScanner.isAvailable` |
 | Trabalho assíncrono de um SDK nativo, com cancelamento | Interface + callback + `Cancellable` — `DeviceScanner` |
 
@@ -281,25 +282,24 @@ vídeo) são **nativas por plataforma**, integradas ao Compose como ilhas com
 contrato Kotlin (interface Swift-friendly acima). O restante do app permanece
 Compose em `commonMain`.
 
-## Caminho de modularização (quando o time/projeto crescer)
+## Criar uma feature
 
-O template nasce com um módulo por simplicidade, mas preparado para dividir:
-
-1. Criar `features/<nome>/` como módulo Gradle aplicando os convention plugins
-   (`kmpfoundation.kmp.module` + `kmpfoundation.quality`) — os gates e os
-   targets vêm juntos; o módulo só declara o próprio `namespace`.
-2. Mover a pasta da feature (a regra 5 garante que não há imports cruzados).
-3. **iOS**: novos módulos precisam de `export()` no framework umbrella do
-   `composeApp` para seus tipos aparecerem no header Objective-C.
-4. `core/` se divide por último (`core:navigation`, `core:design`, …).
+1. `feature/<nome>/build.gradle.kts` com `plugins { id("kmpfoundation.feature") }` — targets, Compose,
+   gates, `core:common` e design system vêm juntos, e o namespace sai do caminho do módulo.
+2. `include(":feature:<nome>")` no `settings.gradle.kts` e a dependência no `:shared`.
+3. `<Nome>Graph` em `di/` e uma linha no `AppGraph`.
+4. `Route`, `NavigationPolicy`, `RouteTitle` e o ramo no `when` do `RouteContent`.
 
 ## Quality gates (contrato)
 
 | Gate | Ferramenta | Regra | Onde |
 | --- | --- | --- | --- |
-| Cobertura | Kover | ≥ 80% de linha; `*.ui.*` e entry points fora da medição | `QualityConventionPlugin` |
+| Cobertura | Kover | ≥ 80% de linha **por módulo**; `*.ui.*` e entry points fora da medição | `QualityConventionPlugin` |
 | Estática/formato (Kotlin) | Detekt (+ktlint) | zero issues (`failOnSeverity = Info`) | `Quality.kt` + `detekt.yml` raiz |
 | Estática/formato (Swift) | SwiftLint | zero issues (`--strict`) | `.swiftlint.yml` raiz |
+| Documentação | `scripts/check_docs.py` | nomes, índices, gatilhos e links | `make docs-check` |
+| Dependências | `scripts/check_modules.py` | guidelines 03 | `make modules-check` |
+| Comentários | `scripts/check_comments.py` | até 4 linhas por bloco | `make comments-check` |
 
 Kover e Detekt falham `./gradlew check` localmente — inclusive sobre os
 convention plugins em `build-logic/`, que o `check` da raiz alcança pela

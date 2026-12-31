@@ -21,7 +21,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Destino nativo de exemplo: apagar ao clonar, junto com features/devices. -->
+        <!-- Destino nativo de exemplo: apagar ao clonar, junto com feature/devices. -->
         <activity
             android:name=".DeviceDetailActivity"
             android:exported="false" />

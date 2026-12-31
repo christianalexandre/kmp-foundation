@@ -6,13 +6,8 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.configure
 
 /**
- * App Android: a casca que empacota a library KMP compartilhada.
- *
- * Só lint aqui (Detekt) — cobertura não se aplica a um módulo cujo conteúdo é
- * `MainActivity`; a lógica testável vive no módulo compartilhado.
- *
- * Com o AGP 9 o plugin Kotlin é embutido (`android.builtInKotlin`), então este
- * módulo não aplica `org.jetbrains.kotlin.android`.
+ * Casca Android: só Detekt, porque a lógica com cobertura mora nos módulos KMP.
+ * O AGP 9 embute o plugin Kotlin; aplicar `org.jetbrains.kotlin.android` quebra.
  */
 class AndroidAppConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
