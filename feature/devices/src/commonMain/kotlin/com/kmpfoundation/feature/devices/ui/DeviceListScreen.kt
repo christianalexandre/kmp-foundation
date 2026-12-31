@@ -20,7 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kmpfoundation.core.ui.designsystem.theme.AppSpacing
 import com.kmpfoundation.feature.devices.presentation.DeviceListViewModel
 
-/** O nome abre a tela nativa e "Ajustes", uma tela Compose; quem sabe a diferença é a casca. */
+/** O nome abre o detalhe, com a superfície nativa; "Ajustes" pula direto para o fim. */
 @Composable
 fun DeviceListScreen(
     viewModel: DeviceListViewModel,
@@ -49,8 +49,6 @@ fun DeviceListScreen(
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
             items(state.devices, key = { it.id }) { device ->
-                // As telas recebem callbacks simples, nunca rotas: quem traduz
-                // intenção em destino é a NavigationPolicy — ADR 0007.
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

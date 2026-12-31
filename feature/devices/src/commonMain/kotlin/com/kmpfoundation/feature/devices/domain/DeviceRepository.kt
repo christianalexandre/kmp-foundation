@@ -11,7 +11,7 @@ interface DeviceRepository {
      */
     fun discover(): Flow<DiscoveryEvent>
 
-    /** Pelo id, porque é só o que a rota carrega (ADR 0007). */
+    /** Pelo id, porque é só o que a rota carrega (ADR 0010). */
     suspend fun device(id: String): Outcome<Device>
 }
 

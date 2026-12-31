@@ -10,12 +10,14 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 class FeatureConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply("kmpfoundation.kmp.compose")
+        pluginManager.apply("kmpfoundation.koin")
         pluginManager.apply("kmpfoundation.quality")
 
         extensions.configure<KotlinMultiplatformExtension> {
             sourceSets.commonMain.dependencies {
                 implementation(project(":core:common"))
                 implementation(project(":core:ui:designsystem"))
+                implementation(lib("koin-compose-viewmodel"))
                 implementation(lib("lifecycle-viewmodel"))
                 implementation(lib("lifecycle-viewmodel-compose"))
                 implementation(lib("lifecycle-runtime-compose"))

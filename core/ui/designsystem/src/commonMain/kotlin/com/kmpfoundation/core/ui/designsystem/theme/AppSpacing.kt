@@ -8,4 +8,5 @@ object AppSpacing {
     val sm = 8.dp
     val md = 16.dp
     val lg = 24.dp
+    val headerHeight = 56.dp
 }

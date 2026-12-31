@@ -1,7 +1,7 @@
 ---
 id: ADR-0001
 title: Injeção de dependência manual, com grafo por feature
-status: Approved
+status: Deprecated
 author: Chirstian Alexandre
 date: 2026-08-11
 jira_ticket: APP-XXXX

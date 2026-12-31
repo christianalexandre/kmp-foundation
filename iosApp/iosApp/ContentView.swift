@@ -2,29 +2,22 @@ import Shared
 import SwiftUI
 import UIKit
 
-/// Hospeda a casca de navegação — ver RootCoordinator.
-struct RootView: UIViewControllerRepresentable {
+/// O Compose inteiro num view controller só (ADR 0010).
+struct ComposeView: UIViewControllerRepresentable {
 
-    let graph: AppGraph
-
-    func makeCoordinator() -> RootCoordinator { RootCoordinator(graph: graph) }
-
-    func makeUIViewController(context: Context) -> UINavigationController {
-        context.coordinator.makeNavigationController()
+    func makeUIViewController(context: Context) -> UIViewController {
+        MainViewControllerKt.MainViewController(devicePreview: { deviceId in
+            UIHostingController(rootView: DevicePreviewView(deviceId: deviceId))
+        })
     }
 
-    func updateUIViewController(_ uiViewController: UINavigationController, context: Context) {}
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
 }
 
 struct ContentView: View {
-    let graph: AppGraph
-
     var body: some View {
-        // De borda a borda de propósito: com a nav bar escondida, quem cede espaço
-        // para as barras do sistema é o conteúdo de cada destino — o Compose por
-        // `safeDrawingPadding`, o SwiftUI pela safe area dele. Insetar aqui
-        // insetaria duas vezes.
-        RootView(graph: graph)
+        // De borda a borda: quem cede espaço às barras do sistema é o `AppScreen`.
+        ComposeView()
             .ignoresSafeArea()
     }
 }

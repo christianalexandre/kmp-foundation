@@ -2,9 +2,12 @@ package com.kmpfoundation.androidapp
 
 import android.app.Application
 import com.kmpfoundation.androidapp.platform.AndroidDeviceScanner
-import com.kmpfoundation.di.AppGraph
+import com.kmpfoundation.di.initKoin
 
-/** Dono do composition root no Android — ADR 0003. */
+/** Dono do grafo no Android: uma vez por processo, e nunca numa Activity (ADR 0003). */
 class KmpFoundationApplication : Application() {
-    val graph: AppGraph by lazy { AppGraph(AndroidDeviceScanner()) }
+    override fun onCreate() {
+        super.onCreate()
+        initKoin(deviceScanner = AndroidDeviceScanner())
+    }
 }

@@ -10,11 +10,13 @@ import com.kmpfoundation.feature.devices.domain.DeviceRepository
 import com.kmpfoundation.feature.devices.domain.DiscoveryEvent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import org.koin.core.annotation.Single
 
 /**
- * Guarda o que a busca achou, porque a tela de ajustes abre em outra raiz Compose só com
- * o id (ADR 0007). Em memória: depois de morte de processo, responde `NotFound`.
+ * Guarda o que a busca achou, porque a rota só leva o id (ADR 0010). Em memória: depois de
+ * morte de processo, responde `NotFound`.
  */
+@Single
 class PlatformDeviceRepository(
     private val scanner: DeviceScanner,
 ) : DeviceRepository {

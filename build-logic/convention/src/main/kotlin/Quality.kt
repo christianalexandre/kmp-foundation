@@ -39,8 +39,8 @@ internal fun Project.configureDetekt() {
 }
 
 /**
- * Cobertura de linha mínima, **por módulo**. `*.ui.*` e entry points não contam, e por
- * isso lógica não mora em `ui/` (guidelines 07).
+ * Cobertura de linha mínima, **por módulo**. Fica fora a função `@Composable`, e não a
+ * pasta `ui/`: função comum escrita ali conta, e precisa de teste (ADR 0011).
  */
 internal fun Project.configureKover() {
     pluginManager.apply("org.jetbrains.kotlinx.kover")
@@ -49,16 +49,11 @@ internal fun Project.configureKover() {
         reports {
             filters {
                 excludes {
-                    classes(
-                        // UI declarativa: verificada por review/snapshot, não por unit test.
-                        "*.ui.*",
-                        // Classes geradas pelo compilador do Compose para lambdas @Composable.
-                        "*.ComposableSingletons*",
-                        // Entry points de plataforma.
-                        "*.MainActivity",
-                        "*.MainActivityKt",
-                        "*.MainViewControllerKt",
-                    )
+                    annotatedBy("androidx.compose.runtime.Composable")
+                    // Gerada pelo compilador do Compose para as lambdas @Composable.
+                    classes("*.ComposableSingletons*")
+                    // Tokens: valor puro, sem comportamento a verificar.
+                    classes("*.designsystem.theme.*")
                 }
             }
             total {

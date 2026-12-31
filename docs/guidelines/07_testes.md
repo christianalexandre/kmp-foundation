@@ -15,8 +15,11 @@
   `resetMain` no `@AfterTest`.
 - **Cobertura de linha ≥ 80% em cada módulo**, não na média: módulo bem coberto não esconde
   o vizinho.
-- Fora da conta: `*.ui.*`, entry points, `core:testing` e as cascas. É por isso que lógica
-  não mora em `ui/`.
+- Fora da conta: função `@Composable`, tokens do design system, `core:testing` e as cascas. É por
+  isso que lógica não mora dentro de um composable (ADR 0011).
+- Todo ViewModel novo entra no `AppKoinTest`; teste que sobe o Koin chama `stopKoin()` no
+  `@AfterTest` (ADR 0009).
+- Teste de tela usa `runComposeUiTest` e roda só no simulador iOS (DEBT-0013).
 
 ## Como se verifica
 

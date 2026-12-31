@@ -11,6 +11,7 @@ dependencies {
     implementation(libs.android.gradle.plugin)
     implementation(libs.compose.gradle.plugin)
     implementation(libs.compose.compiler.gradle.plugin)
+    implementation(libs.koin.compiler.gradle.plugin)
     implementation(libs.kover.gradle.plugin)
     implementation(libs.detekt.gradle.plugin)
     detektPlugins(libs.detekt.formatting)
@@ -37,6 +38,10 @@ gradlePlugin {
         register("kmpCompose") {
             id = "kmpfoundation.kmp.compose"
             implementationClass = "KmpComposeConventionPlugin"
+        }
+        register("koin") {
+            id = "kmpfoundation.koin"
+            implementationClass = "KoinConventionPlugin"
         }
         register("feature") {
             id = "kmpfoundation.feature"
