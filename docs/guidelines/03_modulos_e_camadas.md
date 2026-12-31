@@ -15,7 +15,8 @@
 5. **`core:testing` só entra em `commonTest`.**
 6. **Módulo novo aplica um convention plugin**, nunca configuração copiada.
 7. **Módulo `core:*` novo nasce com o segundo consumidor.** Antes disso, o código fica na
-   feature que o usa: módulo por antecipação vira gaveta.
+   feature que o usa: módulo por antecipação vira gaveta. A exceção é o `core:network`
+   (ADR 0012).
 
 ## Dentro da feature
 
@@ -23,9 +24,11 @@
 2. `data` implementa as portas de `domain`.
 3. `presentation` depende da porta, nunca da implementação, e não importa Compose.
 4. `ui` só consome `presentation` e o design system.
-5. **Sem camada de use case** (ADR 0005). Regra que não cabe no ViewModel nem no
+5. Chamada de rede só em `data/`, com o `HttpClient` injetado e dentro de `apiCall { }`
+   (ADR 0012).
+6. **Sem camada de use case** (ADR 0005). Regra que não cabe no ViewModel nem no
    repositório é função pura em `domain/`.
-6. Cada feature declara o próprio módulo em `di/<Nome>Module.kt` (ADR 0009). Classe entra no
+7. Cada feature declara o próprio módulo em `di/<Nome>Module.kt` (ADR 0009). Classe entra no
    grafo por anotação; `koin.get()` em código de produção é defeito.
 
 O `initKoin()` é chamado pela casca da aplicação (`Application`, `iOSApp`), nunca por

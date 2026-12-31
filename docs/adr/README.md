@@ -21,3 +21,4 @@ Nasce de [`_template.md`](_template.md), como `NNNN-titulo-curto.md`. O número 
 | [`0009-koin-com-plugin-de-compilador.md`](0009-koin-com-plugin-de-compilador.md) | Injeção de dependência com Koin e plugin de compilador |
 | [`0010-compose-dono-da-pilha.md`](0010-compose-dono-da-pilha.md) | O Compose é dono da pilha, com navigation-compose |
 | [`0011-cobertura-exclui-composable-nao-pasta.md`](0011-cobertura-exclui-composable-nao-pasta.md) | A cobertura exclui a função @Composable, não a pasta ui/ |
+| [`0012-rede-com-ktor.md`](0012-rede-com-ktor.md) | Rede com Ktor, num módulo só |

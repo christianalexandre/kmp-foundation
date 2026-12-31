@@ -4,6 +4,7 @@ import com.kmpfoundation.core.testing.FakeDeviceScanner
 import com.kmpfoundation.feature.devices.domain.DeviceRepository
 import com.kmpfoundation.feature.devices.presentation.DeviceListViewModel
 import com.kmpfoundation.feature.devices.presentation.DeviceSettingsViewModel
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -52,5 +53,13 @@ class AppKoinTest {
         val koin = KoinPlatform.getKoin()
 
         assertSame(koin.get<DeviceRepository>(), koin.get<DeviceRepository>())
+    }
+
+    /** Uma instância por repositório abriria um pool de conexões para cada um. */
+    @Test
+    fun theHttpClientIsSharedByTheWholeApp() {
+        val koin = KoinPlatform.getKoin()
+
+        assertSame(koin.get<HttpClient>(), koin.get<HttpClient>())
     }
 }

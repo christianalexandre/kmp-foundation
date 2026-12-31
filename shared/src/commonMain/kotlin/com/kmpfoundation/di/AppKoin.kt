@@ -1,13 +1,14 @@
 package com.kmpfoundation.di
 
 import com.kmpfoundation.core.nativebridge.DeviceScanner
+import com.kmpfoundation.core.network.di.NetworkModule
 import com.kmpfoundation.feature.devices.di.DevicesModule
 import org.koin.core.annotation.KoinApplication
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.startKoin
 
-/** Uma linha por feature: módulo fora da lista não entra no grafo (ADR 0009). */
-@KoinApplication(modules = [DevicesModule::class])
+/** Uma linha por módulo: o que está fora da lista não entra no grafo (ADR 0009). */
+@KoinApplication(modules = [DevicesModule::class, NetworkModule::class])
 internal object AppKoin
 
 /**

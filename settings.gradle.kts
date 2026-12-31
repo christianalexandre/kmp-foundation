@@ -37,6 +37,7 @@ include(":shared")
 
 include(":core:common")
 include(":core:native-bridge")
+include(":core:network")
 include(":core:testing")
 include(":core:ui:designsystem")
 
